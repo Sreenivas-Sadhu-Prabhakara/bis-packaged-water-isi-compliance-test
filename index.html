@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+  <title>Packaged water — ISI test register &amp; compliance file · Open MSME</title>
+  <meta name="description" content="A test-schedule register for a packaged drinking water or mineral water bottler: load the mandated parameters and limits from your own copy of IS 14543 / IS 14544, log every lab result, and see what is tested, failed, overdue or never tested. Ships no parameter list and no limit value.">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Packaged water — ISI test register &amp; compliance file · Open MSME">
+  <meta property="og:description" content="Due-date tracking for every mandated water test, with never-tested and overdue as their own counted categories. No limit value is shipped: you load them from your own copy of the standard.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/accent.css">
+  <link rel="stylesheet" href="assets/tool.css">
+  <script src="assets/theme-init.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">
+        <span class="dot"></span><b>Open MSME</b><span class="tag">water test register</span>
+      </a>
+      <span class="sp"></span>
+      <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+      <button class="themer" data-themer type="button">Theme</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <div class="eyebrow">Food &amp; beverage · India</div>
+        <h1>Packaged water: the test register</h1>
+        <p class="lede">Every mandated chemical and microbiological test for a packaged drinking water or mineral water plant, with its due date, its result and the limit it was compared against — and a compliance file that counts what has never been tested instead of calling it clear.</p>
+        <div class="who">
+          <span class="pill">Packaged water bottlers</span>
+          <span class="pill reg">IS 14543 / IS 14544</span>
+          <span class="pill">Stays in this browser</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="wrap">
+      <div id="banner" class="banner" role="status" aria-live="polite"></div>
+
+      <div class="note strong">
+        <b>This tool ships no parameter list and no limit value.</b> Which parameters IS 14543 and
+        IS 14544 mandate, what each permissible limit is, which clause it sits in and how often the
+        test must be repeated are table values in those standards — and they have been amended. A
+        wrong limit printed here would let unsafe water pass as compliant, so there is nothing
+        seeded and no example file to copy from. You load the parameter set from
+        <b>your own copy of the standard</b>, stamp each row with the standard and edition you read
+        it from, and confirm it. Until then nothing is assessed.
+      </div>
+
+      <!-- ===================== 1. the standard ===================== -->
+      <section class="card" id="card-standard">
+        <h2>1 · The standard you are working from</h2>
+        <div class="row2">
+          <div class="field">
+            <label for="std-code">Standard</label>
+            <select id="std-code">
+              <option value="">— choose —</option>
+              <option value="IS 14543">IS 14543 — packaged drinking water</option>
+              <option value="IS 14544">IS 14544 — packaged natural mineral water</option>
+              <option value="other">Other / both (type the edition below)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="std-edition">Edition / amendment you are holding <span class="hint">as printed on your copy</span></label>
+            <div class="inp"><input type="text" id="std-edition" placeholder="e.g. the year and amendment on your copy"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="std-note">Note <span class="hint">where this copy came from</span></label>
+          <div class="inp"><input type="text" id="std-note" placeholder="e.g. purchased from the BIS store on …"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="std-confirmed">
+          <span>I have checked that this is the edition in force for my licence, and the parameter rows below were read from it.</span></label>
+        <p class="hint">Unconfirmed, every verdict below stays a draft. This is a parameter in this tool, not a figure the tool knows.</p>
+      </section>
+
+      <!-- ===================== 2. parameters ===================== -->
+      <section class="card" id="card-params">
+        <h2>2 · The mandated parameters, loaded by you</h2>
+        <p class="sub">The shape below is what this tool reads. Download the blank template, fill it
+          from your own copy of the standard, and load it back. Nothing arrives confirmed.</p>
+
+        <details class="shape">
+          <summary>The required shape (13 columns)</summary>
+          <table class="shapetab"><tbody id="shape-rows"></tbody></table>
+        </details>
+
+        <div class="btnrow">
+          <button class="btn ghost" id="dl-template" type="button">Download blank template (CSV)</button>
+          <label class="btn ghost filebtn">Load a filled file<input type="file" id="csv-file" accept=".csv,.txt,text/csv,text/plain"></label>
+          <button class="btn ghost" id="dl-params" type="button">Export my parameter set</button>
+        </div>
+
+        <div class="field">
+          <label for="csv-paste">…or paste the rows here</label>
+          <textarea id="csv-paste" rows="4" spellcheck="false" placeholder="Paste the template with your rows, header row included"></textarea>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary" id="load-paste" type="button">Load pasted rows</button>
+          <button class="btn ghost" id="clear-params" type="button">Remove all parameters</button>
+        </div>
+        <div id="csv-msg" class="msgbox" role="alert" aria-live="assertive"></div>
+
+        <h3>Add one parameter by hand</h3>
+        <div class="row2">
+          <div class="field">
+            <label for="p-name">Parameter</label>
+            <div class="inp"><input type="text" id="p-name" placeholder="as your copy of the standard names it"></div>
+          </div>
+          <div class="field">
+            <label for="p-cat">Category</label>
+            <select id="p-cat">
+              <option value="chemical">Chemical</option>
+              <option value="microbiological">Microbiological</option>
+              <option value="other">Other / physical</option>
+            </select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="p-kind">How the limit is written</label>
+            <select id="p-kind"></select>
+          </div>
+          <div class="field">
+            <label for="p-unit">Unit <span class="hint">as printed in your table</span></label>
+            <div class="inp"><input type="text" id="p-unit" placeholder="unit of the limit"></div>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="p-low">Lower figure <span class="hint">min / range</span></label>
+            <div class="inp"><input type="text" id="p-low" inputmode="decimal" placeholder="from your copy"></div>
+          </div>
+          <div class="field">
+            <label for="p-high">Upper figure <span class="hint">max / range</span></label>
+            <div class="inp"><input type="text" id="p-high" inputmode="decimal" placeholder="from your copy"></div>
+          </div>
+          <div class="field">
+            <label for="p-basis">Absence basis <span class="hint">sample volume</span></label>
+            <div class="inp"><input type="text" id="p-basis" placeholder="from your copy"></div>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="p-std">Standard this row is from</label>
+            <div class="inp"><input type="text" id="p-std" placeholder="IS 14543 / IS 14544"></div>
+          </div>
+          <div class="field">
+            <label for="p-ed">Edition</label>
+            <div class="inp"><input type="text" id="p-ed" placeholder="edition on your copy"></div>
+          </div>
+          <div class="field">
+            <label for="p-clause">Clause / table</label>
+            <div class="inp"><input type="text" id="p-clause" placeholder="from your copy"></div>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="p-freqn">Test every <span class="hint">number</span></label>
+            <div class="inp"><input type="number" id="p-freqn" min="1" step="1" inputmode="numeric" placeholder="from your copy"></div>
+          </div>
+          <div class="field">
+            <label for="p-frequ">Frequency unit</label>
+            <select id="p-frequ"></select>
+          </div>
+          <div class="field">
+            <label for="p-freqsrc">Where that frequency comes from</label>
+            <div class="inp"><input type="text" id="p-freqsrc" placeholder="clause / schedule in your copy"></div>
+          </div>
+        </div>
+        <div class="btnrow"><button class="btn primary" id="add-param" type="button">Add parameter</button></div>
+        <div id="param-msg" class="msgbox" role="alert" aria-live="assertive"></div>
+
+        <h3>Loaded parameters <span class="hint" id="param-count"></span></h3>
+        <div class="tabwrap"><table class="grid" id="param-table"><thead><tr>
+          <th>Parameter</th><th>Limit</th><th>Source</th><th class="ctr">Limit<br>confirmed</th>
+          <th>Frequency</th><th class="ctr">Freq.<br>confirmed</th><th></th>
+        </tr></thead><tbody id="param-rows"></tbody></table></div>
+      </section>
+
+      <!-- ===================== 3. log a test ===================== -->
+      <section class="card" id="card-log">
+        <h2>3 · Log a lab result</h2>
+        <p class="sub">The register is append-only: there is no edit and no delete. A correction is a
+          new entry that supersedes an earlier one, and both stay on the file.</p>
+        <div class="row2">
+          <div class="field">
+            <label for="t-param">Parameter</label>
+            <select id="t-param"><option value="">— no parameters loaded —</option></select>
+          </div>
+          <div class="field">
+            <label for="t-result-kind">Result</label>
+            <select id="t-result-kind"></select>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="t-value">Measured value <span class="hint">a lab bound such as &lt;0.001 is kept as a bound</span></label>
+            <div class="inp"><input type="text" id="t-value" inputmode="decimal" placeholder="the number on the report"></div>
+          </div>
+          <div class="field">
+            <label for="t-report">Lab report reference <span class="hint">required</span></label>
+            <div class="inp"><input type="text" id="t-report" placeholder="report number on the letterhead"></div>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="t-sampled">Date sampled <span class="hint">you assert</span></label>
+            <div class="inp"><input type="date" id="t-sampled"></div>
+          </div>
+          <div class="field">
+            <label for="t-tested">Date tested <span class="hint">on the report</span></label>
+            <div class="inp"><input type="date" id="t-tested"></div>
+          </div>
+          <div class="field">
+            <label for="t-lab">Laboratory</label>
+            <div class="inp"><input type="text" id="t-lab" placeholder="name on the report"></div>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="t-supersede">Correcting an earlier entry? <span class="hint">optional</span></label>
+            <select id="t-supersede"><option value="">— no, this is a new result —</option></select>
+          </div>
+          <div class="field">
+            <label for="t-file">Attach the lab report <span class="hint">stays in this browser, max 1 MB</span></label>
+            <input type="file" id="t-file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+          </div>
+        </div>
+        <div class="field">
+          <label for="t-note">Note <span class="hint">optional</span></label>
+          <div class="inp"><input type="text" id="t-note" placeholder="e.g. resample after a filter change"></div>
+        </div>
+        <div class="btnrow"><button class="btn primary" id="add-test" type="button">Append entry to the register</button></div>
+        <div id="test-msg" class="msgbox" role="alert" aria-live="assertive"></div>
+      </section>
+
+      <!-- ===================== 4. register ===================== -->
+      <section class="card" id="card-register">
+        <h2>4 · The register <span class="hint" id="reg-count"></span></h2>
+        <div class="tabwrap"><table class="grid" id="reg-table"><thead><tr>
+          <th>#</th><th>Parameter</th><th>Sampled</th><th>Tested</th><th>Result</th>
+          <th>Lab / report</th><th>Recorded</th><th></th>
+        </tr></thead><tbody id="reg-rows"></tbody></table></div>
+      </section>
+
+      <!-- ===================== 5. licence ===================== -->
+      <section class="card" id="card-licence">
+        <h2>5 · BIS licence and marking fee</h2>
+        <p class="sub">The licence can expire while every test is current — and the mark dies with the
+          licence. Validity periods and fees are entered by you, from the licence document and the BIS
+          demand itself. <a href="https://sreenivas-sadhu-prabhakara.github.io/bis-isi-qco-licence-marking-compliance/">BIS/QCO licence and marking tracking in general</a> is a separate Open MSME tool; this one tracks only what the water test register needs.</p>
+        <div class="row2">
+          <div class="field">
+            <label for="l-number">Licence number</label>
+            <div class="inp"><input type="text" id="l-number" placeholder="as printed on the licence"></div>
+          </div>
+          <div class="field">
+            <label for="l-std">Licence is against</label>
+            <div class="inp"><input type="text" id="l-std" placeholder="IS 14543 / IS 14544"></div>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field">
+            <label for="l-granted">Granted on</label>
+            <div class="inp"><input type="date" id="l-granted"></div>
+          </div>
+          <div class="field">
+            <label for="l-expires">Expires on</label>
+            <div class="inp"><input type="date" id="l-expires"></div>
+          </div>
+          <div class="field">
+            <label for="l-src">Source of the validity period</label>
+            <div class="inp"><input type="text" id="l-src" placeholder="e.g. the licence document"></div>
+          </div>
+        </div>
+        <label class="chk"><input type="checkbox" id="l-confirmed">
+          <span>I have read these dates off the licence document itself.</span></label>
+
+        <div class="row3">
+          <div class="field">
+            <label for="l-fee">Marking fee paid <span class="hint">₹, exact</span></label>
+            <div class="inp has-pre"><span class="pre">₹</span><input type="text" id="l-fee" inputmode="decimal" placeholder="0.00"></div>
+          </div>
+          <div class="field">
+            <label for="l-feepaid">Paid on</label>
+            <div class="inp"><input type="date" id="l-feepaid"></div>
+          </div>
+          <div class="field">
+            <label for="l-feeuntil">Covers until</label>
+            <div class="inp"><input type="date" id="l-feeuntil"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="l-feesrc">Source of the fee and the period it covers</label>
+          <div class="inp"><input type="text" id="l-feesrc" placeholder="e.g. the BIS demand note / receipt"></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="l-feeconfirmed">
+          <span>I have read the fee and the period it covers off the BIS demand or receipt.</span></label>
+
+        <div id="lic-state" class="statebox"></div>
+
+        <h3>Your own alert policy</h3>
+        <p class="sub">This tool has no escalation rule of its own and BIS does not set one here. These
+          two numbers are yours.</p>
+        <div class="row2">
+          <div class="field">
+            <label for="a-lead">Warn me this many days before a test or renewal is due</label>
+            <div class="inp has-suf"><input type="number" id="a-lead" min="0" step="1" inputmode="numeric"><span class="suf">days</span></div>
+          </div>
+          <div class="field">
+            <label for="a-esc">Escalate once something is overdue by more than</label>
+            <div class="inp has-suf"><input type="number" id="a-esc" min="0" step="1" inputmode="numeric"><span class="suf">days</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================== 6. compliance file ===================== -->
+      <section class="card" id="card-file">
+        <h2>6 · The compliance file</h2>
+        <p class="sub">This tool's own working layout. BIS does not prescribe this file — check it
+          against what your certification officer asks for before you present it.</p>
+
+        <div class="row2">
+          <div class="field">
+            <label for="b-name">Bottler / plant name</label>
+            <div class="inp"><input type="text" id="b-name" placeholder="as on the licence"></div>
+          </div>
+          <div class="field">
+            <label for="b-scope">Scope <span class="hint">pack sizes, lines</span></label>
+            <div class="inp"><input type="text" id="b-scope" placeholder="what the licence covers"></div>
+          </div>
+        </div>
+        <div class="field">
+          <label for="b-addr">Plant address</label>
+          <div class="inp"><input type="text" id="b-addr" placeholder="as on the licence"></div>
+        </div>
+
+        <div id="counts" class="counts"></div>
+        <div id="blockers" class="blockers"></div>
+        <div id="verdicts" class="verdicts"></div>
+
+        <div class="btnrow">
+          <button class="btn primary" id="dl-json" type="button">Download compliance file (JSON)</button>
+          <button class="btn ghost" id="dl-txt" type="button">Download as text</button>
+          <button class="btn ghost" id="print" type="button">Print / save PDF</button>
+          <button class="btn ghost" id="wipe" type="button">Erase everything in this browser</button>
+        </div>
+      </section>
+
+      <section class="prose">
+        <h2>How the dates work</h2>
+        <p>A parameter's next test is due on the date of the last test actually performed plus the
+          frequency you entered for it — calendar months land on the same day of the month, and the
+          31st of a month becomes the last day of a shorter one. If a test was performed early, the
+          schedule moves earlier with it: the due date is always counted from the test that happened,
+          never from the date it was supposed to happen, because that is the direction that cannot
+          leave water untested for longer than your own frequency allows.</p>
+        <p>A due date that lands on a Saturday or a Sunday is flagged, not moved — your lab may be
+          closed, but this tool has no authority to shift a date in a standard. Agree any shift with
+          your certification officer and record it.</p>
+
+        <h2>What the statuses mean</h2>
+        <p><b>Tested — passed</b> is the only status that means a parameter is in order, and it still
+          names the limit it was compared with and whether you have confirmed that limit.
+          <b>Tested — FAILED</b> is raised whenever a result sits outside the limit you loaded, even
+          if you have not yet confirmed that limit: that direction is never unsafe.
+          <b>Overdue</b> counts the days elapsed since the due date, never days remaining.
+          <b>Never tested</b> is its own category and its own count — an empty register is not a clear
+          one. <b>No frequency set</b> says exactly that; a parameter with no frequency is never
+          reported as up to date. <b>Cannot be assessed</b> covers a result this tool cannot compare
+          with a limit — an unreadable number, a missing limit, or a lab bound such as
+          <code>&lt;0.05</code> against a tighter limit, which proves nothing.</p>
+
+        <h2>What this tool does not do</h2>
+        <p>It does not know a single parameter, limit, clause or test frequency, and it will not
+          guess one. It does not decide whether your plant is compliant, and it cannot make anyone
+          compliant, certified or eligible — it reports what your own register says against the
+          limits you loaded. It does not file anything with BIS, send anything anywhere, or make any
+          network call. It does not replace the laboratory's own report, and the compliance file is
+          this tool's layout, not a BIS format.</p>
+
+        <details class="assumptions">
+          <summary>Where every number in this tool comes from</summary>
+          <p>Parameters, permissible limits, clause references and test frequencies: <b>yours</b>, loaded
+            from your own copy of IS 14543 or IS 14544, each row stamped with the standard and
+            edition you read it from and shown with every verdict it produces.</p>
+          <p>Licence validity and marking-fee cover: <b>yours</b>, read off the licence document and the
+            BIS demand or receipt. Both block the compliance file until you tick that you have read
+            them there.</p>
+          <p>Alert lead time and escalation threshold: <b>yours</b>. Nothing here is a BIS escalation rule.</p>
+          <p>Results are compared with limits as exact decimal strings, digit by digit, never as
+            binary floating-point numbers. The marking fee is held as whole paise.</p>
+        </details>
+
+        <div class="note">Everything you type stays in this browser's local storage on this machine —
+          there is no server and no upload, including the lab reports you attach. Anyone who can open
+          this browser profile, or who has administrator access to this computer, can read all of it,
+          lab letterheads and commercial data included. Use "Erase everything in this browser" on a
+          shared machine, and keep your own backup: clearing site data deletes the register.</div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Open MSME · open-source tool for MSMEs in India &amp; the Philippines · MIT</span>
+      <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+    </div>
+  </footer>
+
+  <script src="assets/ui.js"></script>
+  <script src="assets/standard.js"></script>
+  <script src="assets/register.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

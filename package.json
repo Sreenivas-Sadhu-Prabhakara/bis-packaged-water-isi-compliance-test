@@ -1,0 +1,6 @@
+{
+  "name": "bis-packaged-water-isi-compliance-test",
+  "private": true,
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

@@ -86,10 +86,13 @@ this tool tracks only what the water test register needs.
 
 ## The compliance file layout is this tool's own
 
-BIS does not prescribe the compliance file this tool produces, and **this tool does not claim it
-does**. The layout lives in exactly one place — `assets/standard.js` (`FILE_LAYOUT`,
-`complianceFile`, `complianceText`) — so that when you check it against what your certification
-officer actually asks for, you correct it once. Both the file and the UI say so on their face.
+Neither BIS nor FSSAI prescribes the compliance file this tool produces, and **this tool does not
+claim it does**. From 1 January 2026 the FSSAI Scheme of Testing (order of 17 December 2025) has its
+own record forms, Forms 1 to 6 (monthly and six-monthly test reports, the laboratory format, source
+water, containers and packaging). This file is not those forms: keep them as well. The layout lives in
+exactly one place — `assets/standard.js` (`FILE_LAYOUT`, `complianceFile`, `complianceText`) — so that
+when you check it against what the officer who inspects you actually asks for, you correct it once.
+Both the file and the UI say so on their face.
 
 ## Install and run
 

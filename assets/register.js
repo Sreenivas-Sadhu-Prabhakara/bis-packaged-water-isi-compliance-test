@@ -226,10 +226,11 @@
       p.absenceBasis = get("absence_basis");
       p.clause = get("clause");
       p.standardCode = get("standard");
-      if (STD.LEGACY_CODES[p.standardCode.trim()]) {
+      var fixedCode = STD.legacyFix(p.standardCode);
+      if (fixedCode) {
         notes.push("Line " + (i + 1) + " (" + name + "): standard “" + p.standardCode + "” read as " +
-          STD.LEGACY_CODES[p.standardCode.trim()] + " — packaged natural mineral water is IS 13428, not IS 14544.");
-        p.standardCode = STD.LEGACY_CODES[p.standardCode.trim()];
+          fixedCode + " — packaged natural mineral water is IS 13428, not IS 14544.");
+        p.standardCode = fixedCode;
       }
       p.edition = get("edition");
       p.freqN = fn;
@@ -569,7 +570,7 @@
 
       if (due && isWeekend(due)) {
         flags.push("The due date " + due + " falls on a " + weekdayName(due) +
-          " — your lab may be closed. This tool does not move the date; agree any shift with your certification officer.");
+          " — your lab may be closed. This tool does not move the date; agree any shift with the officer who inspects you.");
       }
       if (last && prev && freqOk && isISO(prev.testedOn) && isISO(last.testedOn)) {
         var wasDue = addFreq(prev.testedOn, freqN, p.freqUnit);
@@ -652,6 +653,11 @@
     if (unconfirmedLimits) blockers.push(unconfirmedLimits + " limit(s) are loaded but not confirmed against your own copy of the standard.");
     if (unconfirmedFreq) blockers.push(unconfirmedFreq + " test frequency/frequencies are entered but not confirmed. A frequency is a parameter in this tool, not a figure this tool knows.");
     if (dateMuddle) blockers.push(dateMuddle + " entry/entries have a sample date after the test date.");
+    var legacy = STD.legacyStandardRefs(data);
+    if (legacy.length) {
+      blockers.push("Your saved data still names IS 14544 (" + legacy.join("; ") + "). Packaged natural mineral water is " +
+        "IS 13428: press “Correct to IS 13428” under section 1 so this file does not name the wrong standard.");
+    }
     blockers = blockers.concat(lic.blockers);
 
     return {

@@ -38,7 +38,13 @@
   ];
   /* Until 29 Dec 2026 this tool named mineral water IS 14544. Saved data and imported CSV that
      still say so are named to the operator and corrected only when they press the button. */
-  var LEGACY_CODES = { "IS 14544": "IS 13428" };
+  /* Matched however the old placeholder was typed: "IS 14544", "IS:14544", "is14544", "IS 14544:2004".
+     Only the number changes; anything after it (a year) is the operator's own text and is kept. */
+  var LEGACY_RE = /^\s*IS\s*[:.\-]?\s*14544(?!\d)/i;
+  function legacyFix(code) {
+    var c = String(code || "");
+    return LEGACY_RE.test(c) ? c.replace(LEGACY_RE, "IS 13428").trim() : null;
+  }
 
   /* The dated legal facts. One place, each with its source and the day it starts. */
   var FSSAI_ORDER = "FSSAI order of 17 December 2025, Scheme of Testing for Packaged Drinking Water and Mineral Water: " +
@@ -135,8 +141,10 @@
   /* THIS TOOL'S OWN working layout of the compliance file. Not a BIS format. */
   var FILE_LAYOUT = {
     id: "openmsme-water-compliance-file-v1",
-    disclaimer: "THIS TOOL'S OWN WORKING LAYOUT. BIS does not prescribe this file. Check it " +
-      "against what your certification officer asks for before you present it.",
+    disclaimer: "THIS TOOL'S OWN WORKING LAYOUT. Neither BIS nor FSSAI prescribes this file. From 1 January 2026 " +
+      "FSSAI's Scheme of Testing (order of 17 December 2025) has its own record forms (Forms 1 to 6: monthly and " +
+      "six-monthly test reports, source water, containers): keep those as well. Check this file against what the " +
+      "officer who inspects you asks for before you present it.",
     sections: ["header", "standard", "licence", "counts", "parameters", "blockers", "register"]
   };
 
@@ -360,14 +368,14 @@
   /* Every place saved data still names IS 14544, so the operator can be told and correct it. */
   function legacyStandardRefs(data) {
     var out = [];
-    function chk(where, code) { if (LEGACY_CODES[String(code || "").trim()]) out.push(where); }
+    function chk(where, code) { if (legacyFix(code)) out.push(where); }
     chk("the standard you are working from", data.standardRef && data.standardRef.code);
     chk("the licence", data.licence && data.licence.standardCode);
     (data.params || []).forEach(function (p) { chk("parameter " + p.name, p.standardCode); });
     return out;
   }
   function fixLegacyStandard(data) {
-    function fix(code) { var c = String(code || "").trim(); return LEGACY_CODES[c] || code; }
+    function fix(code) { return legacyFix(code) || code; }
     data.standardRef.code = fix(data.standardRef.code);
     data.licence.standardCode = fix(data.licence.standardCode);
     (data.params || []).forEach(function (p) { p.standardCode = fix(p.standardCode); });
@@ -379,7 +387,7 @@
   }
 
   var api = {
-    STANDARDS: STANDARDS, LEGACY_CODES: LEGACY_CODES, RULES: RULES, rulesOn: rulesOn,
+    STANDARDS: STANDARDS, legacyFix: legacyFix, RULES: RULES, rulesOn: rulesOn,
     legacyStandardRefs: legacyStandardRefs, fixLegacyStandard: fixLegacyStandard, CATEGORIES: CATEGORIES, LIMIT_KINDS: LIMIT_KINDS,
     FREQ_UNITS: FREQ_UNITS, RESULT_KINDS: RESULT_KINDS, STATUSES: STATUSES,
     CSV_COLUMNS: CSV_COLUMNS, FILE_LAYOUT: FILE_LAYOUT,

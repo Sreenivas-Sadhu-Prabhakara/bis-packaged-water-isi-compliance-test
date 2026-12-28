@@ -444,6 +444,33 @@ test("saved data naming IS 14544 is named, then corrected only on request", () =
   assert.deepEqual(S.legacyStandardRefs(d), []);
 });
 
+test("IS 14544 typed another way is still found, and a file naming it is not inspector-ready", () => {
+  for (const typed of ["IS:14544", "is14544", " IS - 14544 ", "IS 14544:2004"]) {
+    assert.ok(S.legacyFix(typed), typed);
+  }
+  assert.equal(S.legacyFix("IS 14544:2004"), "IS 13428:2004");
+  assert.equal(S.legacyFix("IS 145440"), null);
+  assert.equal(S.legacyFix("IS 14543"), null);
+  const csv = S.blankCsv().trim() + "\nA,chemical,u,max,,1,,c,IS:14544,2013,1,months,src";
+  assert.equal(R.parseParamCsv(csv, []).params[0].standardCode, "IS 13428");
+  // review 29 Dec 2026: an old register still naming IS 14544 exported "Inspector-ready: yes"
+  const d = data({ params: [param({ standardCode: "IS:14544" })], tests: [entry({ testedOn: "2026-12-12" })] });
+  let a = R.assess(d, TODAY);
+  assert.equal(a.inspectorReady, false);
+  assert.ok(a.blockers.some((b) => /still names IS 14544 \(parameter Test parameter A\)/.test(b)));
+  S.fixLegacyStandard(d);
+  a = R.assess(d, TODAY);
+  assert.equal(a.inspectorReady, true);
+});
+
+test("the file says it is not the FSSAI scheme's own record forms", () => {
+  const d = data({ params: [param()], tests: [entry({ testedOn: "2026-12-12" })] });
+  const txt = S.complianceText(S.complianceFile(d, R.assess(d, TODAY), TODAY));
+  assert.match(txt, /Neither BIS nor FSSAI prescribes this file/);
+  assert.match(txt, /Forms 1 to 6/);
+  assert.doesNotMatch(txt, /certification officer/);
+});
+
 /* ======================= BIS licence: mandatory before 17 Oct 2024, by choice from then ======================= */
 
 test("the BIS licence binds every bottler up to 16 Oct 2024 and only ISI-mark users from 17 Oct 2024", () => {
@@ -522,7 +549,7 @@ test("the compliance file counts every category and carries the layout disclaime
   const f = S.complianceFile(d, a, TODAY);
   assert.equal(f.layout, "openmsme-water-compliance-file-v1");
   assert.match(f.layout_disclaimer, /THIS TOOL'S OWN WORKING LAYOUT/);
-  assert.match(f.layout_disclaimer, /BIS does not prescribe/);
+  assert.match(f.layout_disclaimer, /Neither BIS nor FSSAI prescribes/);
   assert.equal(f.inspector_ready, false);
   assert.match(f.status, /DRAFT/);
   assert.equal(f.counts.never_tested, 1);

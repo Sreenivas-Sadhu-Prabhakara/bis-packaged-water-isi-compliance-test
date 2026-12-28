@@ -94,3 +94,6 @@ input[type=file] { font-size:.82rem; padding:8px 10px; }
   .banner { border:2px solid #000; }
   .grid { min-width:0; font-size:.72rem; }
 }
+
+/* long source URLs wrap instead of widening the page on a phone */
+#rules-box, #legacy-std, #lic-state, .msgbox { overflow-wrap: anywhere; }

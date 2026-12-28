@@ -4,9 +4,11 @@
  * compliant, so this file ships NO parameter list, NO limit value, NO clause number and NO test
  * frequency — not one, not even as an example, because an example gets copied.
  *
- * Two real standards are named here and nowhere else:
- *   IS 14543 — packaged drinking water
- *   IS 14544 — packaged natural mineral water
+ * The real standards are named here and nowhere else:
+ *   IS 14543 — packaged drinking water (other than packaged natural mineral water)
+ *   IS 13428 — packaged natural mineral water (until 29 Dec 2026 this file wrongly said IS 14544)
+ *   FSS regulations 2.10.8 (packaged drinking water) and 2.10.7 (mineral water)
+ * and RULES below holds the two dated legal facts this tool applies, with their source.
  * Which parameters they mandate, what the permissible limits are, which clause each sits in and
  * how often each must be tested are table values in those standards. They have been amended. The
  * bottler loads them from THEIR OWN COPY, and every row carries the standard and edition it was
@@ -25,11 +27,52 @@
 (function (root) {
   "use strict";
 
-  /* The two standards, by number only. No content from either is reproduced. */
+  /* The standards, by number only. No content from any is reproduced. Numbers without a year: the
+     editions read to confirm them were IS 13428:2005 and IS 14543:2004; newer editions not checked.
+     https://law.resource.org/pub/in/bis/S06/is.13428.2005.pdf ; https://law.resource.org/pub/in/bis/S06/is.14543.2004.pdf */
   var STANDARDS = [
-    { code: "IS 14543", what: "packaged drinking water" },
-    { code: "IS 14544", what: "packaged natural mineral water" }
+    { code: "IS 14543", what: "packaged drinking water (other than packaged natural mineral water)" },
+    { code: "IS 13428", what: "packaged natural mineral water" },
+    { code: "FSS 2.10.8", what: "FSS regulation 2.10.8 — packaged drinking water" },
+    { code: "FSS 2.10.7", what: "FSS regulation 2.10.7 — mineral water" }
   ];
+  /* Until 29 Dec 2026 this tool named mineral water IS 14544. Saved data and imported CSV that
+     still say so are named to the operator and corrected only when they press the button. */
+  var LEGACY_CODES = { "IS 14544": "IS 13428" };
+
+  /* The dated legal facts. One place, each with its source and the day it starts. */
+  var FSSAI_ORDER = "FSSAI order of 17 December 2025, Scheme of Testing for Packaged Drinking Water and Mineral Water: " +
+    "https://www.fssai.gov.in/upload/advisories/2025/12/6944f19f64122Scheme%20of%20Testing%20PDW%20MW.pdf (read 22 December 2026)";
+  var RULES = {
+    /* Before this day BIS certification (the ISI mark) was mandatory for every bottler. From it, only
+       a bottler that chooses to print the ISI mark needs a valid BIS licence. */
+    bisVoluntary: {
+      from: "2024-10-17",
+      text: "BIS certification is no longer mandatory for packaged drinking water or mineral water: the provision was omitted by " +
+        "gazette notification dated 17 October 2024, and the BIS mark is no longer required. A bottler that prints the ISI mark " +
+        "by choice still needs a valid BIS licence. The FSSAI licence itself is still needed.",
+      before: "Before 17 October 2024 BIS certification was mandatory, so a valid BIS licence was needed for every period before that day.",
+      source: FSSAI_ORDER
+    },
+    fssaiScheme: {
+      from: "2026-01-01",
+      text: "From 1 January 2026 every packaged drinking water and mineral water business must follow FSSAI's Scheme of Testing, " +
+        "with tests at an FSSAI-notified, NABL-accredited (ISO/IEC 17025) laboratory.",
+      checklist: [
+        "Microbiological tests: once a month.",
+        "The chemical parameters the order lists for quarterly testing: once in three months.",
+        "Pesticide residues: once in six months.",
+        "All parameters of the FSS standard: once in six months.",
+        "Container and packaging tests: mostly once in six months.",
+        "Source water: all parameters before use, and again whenever the source changes.",
+        "A parameter that fails in the six-monthly report: tested monthly until 3 consecutive batches pass.",
+        "After a microbiological failure: restart dispatch only after 5 consecutive batches pass; keep those records 5 years."
+      ],
+      note: "These are the scheme's intervals as summarised from the order. This tool still loads no frequency for you: " +
+        "enter each from the order and name it as the frequency source.",
+      source: FSSAI_ORDER
+    }
+  };
 
   var CATEGORIES = [
     { id: "chemical", label: "Chemical" },
@@ -82,11 +125,11 @@
     { key: "limit_high",       note: "for max and range: the upper figure. Decimal, no unit" },
     { key: "absence_basis",    note: "for absent: the sample volume your standard states" },
     { key: "clause",           note: "clause / table reference the limit was read from" },
-    { key: "standard",         note: "IS 14543 or IS 14544 (or the standard you read)" },
+    { key: "standard",         note: "IS 14543, IS 13428, FSS 2.10.8 or FSS 2.10.7 (or the standard you read)" },
     { key: "edition",          note: "edition / year / amendment of that standard" },
     { key: "frequency_number", note: "how often the test is required — the number" },
     { key: "frequency_unit",   note: "days | weeks | months | years" },
-    { key: "frequency_source", note: "where that frequency comes from in your copy" }
+    { key: "frequency_source", note: "where that frequency comes from, e.g. FSSAI Scheme of Testing (order of 17 Dec 2025)" }
   ];
 
   /* THIS TOOL'S OWN working layout of the compliance file. Not a BIS format. */
@@ -106,6 +149,8 @@
       tests: [],
       seq: 0,
       licence: {
+        /* true / false once the bottler answers "do you print the ISI mark?"; null = not answered. */
+        usesIsiMark: null,
         number: "", standardCode: "", grantedOn: "", expiresOn: "",
         validitySource: "", validityConfirmed: false,
         feeMinor: null, feePaidOn: "", feeCoversUntil: "",
@@ -141,7 +186,8 @@
         note: data.standardRef.note,
         confirmed_by_operator: !!data.standardRef.confirmed
       },
-      licence: null, counts: null, parameters: [], blockers: [], register: []
+      licence: null, counts: null, parameters: [], blockers: [], register: [],
+      rules_applied: rulesOn(todayISO)
     };
 
     if (!assessment.loaded) {
@@ -223,13 +269,25 @@
 
     if (file.licence) {
       rule();
-      line("BIS LICENCE AND MARKING FEE");
+      line("BIS LICENCE AND MARKING FEE" + (file.licence.applies === false ? " (not required: ISI mark not used)" : ""));
+      if (file.licence.applicabilityNote) line("Applies           : " + file.licence.applicabilityNote);
       line("Licence           : " + (file.licence.number || "(not entered)") +
         (file.licence.standardCode ? " under " + file.licence.standardCode : ""));
       line("Granted / expires : " + (file.licence.grantedOn || "?") + "  /  " + (file.licence.expiresOn || "?"));
       line("Licence state     : " + file.licence.verdict);
       line("Marking fee       : " + file.licence.feeText);
       line("Fee state         : " + file.licence.feeVerdict);
+    }
+
+    if (file.rules_applied && file.rules_applied.length) {
+      rule();
+      line("RULES APPLIED ON " + file.generated_on);
+      for (var ra = 0; ra < file.rules_applied.length; ra++) {
+        line("  " + file.rules_applied[ra].text);
+        var ck = file.rules_applied[ra].checklist || [];
+        for (var c = 0; c < ck.length; c++) line("    - " + ck[c]);
+        line("    source: " + file.rules_applied[ra].source);
+      }
     }
 
     if (file.counts) {
@@ -287,12 +345,42 @@
     return L.join("\n") + "\n";
   }
 
+  /* The rule texts that apply on a date, for the file and the screen. */
+  function rulesOn(dayISO) {
+    var out = [], d = String(dayISO || "");
+    out.push(d >= RULES.bisVoluntary.from
+      ? { id: "bisVoluntary", text: RULES.bisVoluntary.text, source: RULES.bisVoluntary.source }
+      : { id: "bisMandatory", text: RULES.bisVoluntary.before, source: RULES.bisVoluntary.source });
+    if (d >= RULES.fssaiScheme.from) {
+      out.push({ id: "fssaiScheme", text: RULES.fssaiScheme.text, checklist: RULES.fssaiScheme.checklist.slice(), source: RULES.fssaiScheme.source });
+    }
+    return out;
+  }
+
+  /* Every place saved data still names IS 14544, so the operator can be told and correct it. */
+  function legacyStandardRefs(data) {
+    var out = [];
+    function chk(where, code) { if (LEGACY_CODES[String(code || "").trim()]) out.push(where); }
+    chk("the standard you are working from", data.standardRef && data.standardRef.code);
+    chk("the licence", data.licence && data.licence.standardCode);
+    (data.params || []).forEach(function (p) { chk("parameter " + p.name, p.standardCode); });
+    return out;
+  }
+  function fixLegacyStandard(data) {
+    function fix(code) { var c = String(code || "").trim(); return LEGACY_CODES[c] || code; }
+    data.standardRef.code = fix(data.standardRef.code);
+    data.licence.standardCode = fix(data.licence.standardCode);
+    (data.params || []).forEach(function (p) { p.standardCode = fix(p.standardCode); });
+    return data;
+  }
+
   function blankCsv() {
     return CSV_COLUMNS.map(function (c) { return c.key; }).join(",") + "\n";
   }
 
   var api = {
-    STANDARDS: STANDARDS, CATEGORIES: CATEGORIES, LIMIT_KINDS: LIMIT_KINDS,
+    STANDARDS: STANDARDS, LEGACY_CODES: LEGACY_CODES, RULES: RULES, rulesOn: rulesOn,
+    legacyStandardRefs: legacyStandardRefs, fixLegacyStandard: fixLegacyStandard, CATEGORIES: CATEGORIES, LIMIT_KINDS: LIMIT_KINDS,
     FREQ_UNITS: FREQ_UNITS, RESULT_KINDS: RESULT_KINDS, STATUSES: STATUSES,
     CSV_COLUMNS: CSV_COLUMNS, FILE_LAYOUT: FILE_LAYOUT,
     emptyData: emptyData, emptyParam: emptyParam,

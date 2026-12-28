@@ -78,6 +78,8 @@
     items.forEach(function (i) { sel.appendChild(opt(i[valueKey], i[labelKey])); });
   }
   fillSelect($("p-kind"), STD.LIMIT_KINDS, "id", "label");
+  var STD_CODES = STD.STANDARDS.map(function (x) { return x.code; });
+  STD.STANDARDS.forEach(function (x) { $("std-code").insertBefore(opt(x.code, x.code + " — " + x.what), $("std-code").lastElementChild); });
   fillSelect($("t-result-kind"), STD.RESULT_KINDS, "id", "label");
   clear($("p-frequ"));
   $("p-frequ").appendChild(opt("", "— not set —"));
@@ -111,7 +113,8 @@
   function formFromStore() {
     TEXT_BINDINGS.forEach(function (b) { $(b[0]).value = data[b[1]][b[2]] || ""; });
     CHECK_BINDINGS.forEach(function (b) { $(b[0]).checked = !!data[b[1]][b[2]]; });
-    $("std-code").value = ["IS 14543", "IS 14544"].indexOf(data.standardRef.code) !== -1
+    $("l-isi").value = data.licence.usesIsiMark === true ? "yes" : data.licence.usesIsiMark === false ? "no" : "";
+    $("std-code").value = STD_CODES.indexOf(data.standardRef.code) !== -1
       ? data.standardRef.code : (data.standardRef.code ? "other" : "");
     $("l-fee").value = data.licence.feeMinor === null ? "" : REG.formatMinor(data.licence.feeMinor, 2);
     $("a-lead").value = data.alerts.leadDays;
@@ -132,8 +135,12 @@
   });
   $("std-code").addEventListener("change", function () {
     /* "other" is a real choice, not a label submitted by accident. */
-    data.standardRef.code = this.value === "other" ? (data.standardRef.code && ["IS 14543", "IS 14544"].indexOf(data.standardRef.code) === -1 ? data.standardRef.code : "other standard") : this.value;
+    data.standardRef.code = this.value === "other" ? (data.standardRef.code && STD_CODES.indexOf(data.standardRef.code) === -1 ? data.standardRef.code : "other standard") : this.value;
     if (this.value === "") data.standardRef.code = "";
+    save(); render();
+  });
+  $("l-isi").addEventListener("change", function () {
+    data.licence.usesIsiMark = this.value === "yes" ? true : this.value === "no" ? false : null;
     save(); render();
   });
   var feeError = "";
@@ -178,6 +185,7 @@
     }
     var lines = [];
     if (out.params.length) lines.push("Loaded " + out.params.length + " parameter(s). Every one is UNCONFIRMED until you tick it below.");
+    if (out.notes && out.notes.length) lines.push("Corrected on import:\n" + out.notes.join("\n"));
     if (out.errors.length) lines.push("NOT loaded (" + out.errors.length + "):\n" + out.errors.join("\n"));
     msg("csv-msg", lines.join("\n\n"), out.errors.length ? "err" : "ok");
     render();
@@ -448,6 +456,35 @@
       rr.appendChild(tr);
     });
 
+    /* the dated rules, and saved figures a correction made out of date */
+    var rb = $("rules-box");
+    clear(rb);
+    rb.appendChild(el("b", null, "The rules on " + today + ":"));
+    STD.rulesOn(today).forEach(function (r) {
+      rb.appendChild(el("p", null, r.text));
+      if (r.checklist) {
+        var ul = el("ul");
+        r.checklist.forEach(function (c) { ul.appendChild(el("li", null, c)); });
+        rb.appendChild(ul);
+        rb.appendChild(el("p", null, STD.RULES.fssaiScheme.note));
+      }
+      rb.appendChild(el("p", "hint", "Source: " + r.source));
+    });
+    var lg = $("legacy-std");
+    clear(lg);
+    var refs = STD.legacyStandardRefs(data);
+    if (refs.length) {
+      var box = el("div", "note");
+      box.appendChild(el("p", null, "Your saved data names IS 14544 for packaged natural mineral water in " + refs.length +
+        " place(s): " + refs.join("; ") + ". This tool offered that number until 29 December 2026 and it was never right: " +
+        "packaged natural mineral water is IS 13428. Correcting it changes only that number in the text: no result, limit or pass/fail changes."));
+      var fixBtn = el("button", "btn", "Correct to IS 13428");
+      fixBtn.type = "button";
+      fixBtn.addEventListener("click", function () { STD.fixLegacyStandard(data); save(); formFromStore(); render(); });
+      box.appendChild(fixBtn);
+      lg.appendChild(box);
+    }
+
     /* licence */
     var ls = $("lic-state");
     clear(ls);
@@ -466,7 +503,8 @@
       le.appendChild(document.createTextNode(feeError));
       ls.appendChild(le);
     }
-    if (!lic.validityConfirmed || !lic.feeConfirmed) {
+    if (lic.assumed) ls.appendChild(el("span", "l", lic.applicabilityNote));
+    if (lic.applies === true && (!lic.validityConfirmed || !lic.feeConfirmed)) {
       ls.appendChild(el("span", "l", "Validity and fee cover are UNCONFIRMED parameters until you tick the boxes above. " +
         "This tool does not know the validity period of a BIS licence or what a marking fee covers."));
     }

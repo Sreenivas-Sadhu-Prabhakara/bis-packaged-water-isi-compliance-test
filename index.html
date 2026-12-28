@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
   <title>Packaged water — ISI test register &amp; compliance file · Open MSME</title>
-  <meta name="description" content="A test-schedule register for a packaged drinking water or mineral water bottler: load the mandated parameters and limits from your own copy of IS 14543 / IS 14544, log every lab result, and see what is tested, failed, overdue or never tested. Ships no parameter list and no limit value.">
+  <meta name="description" content="A test-schedule register for a packaged drinking water or mineral water bottler: load the parameters, limits and FSSAI Scheme of Testing intervals from your own copy of IS 14543 / IS 13428 and the FSSAI order, log every lab result, and see what is tested, failed, overdue or never tested. Ships no parameter list and no limit value.">
   <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="Packaged water — ISI test register &amp; compliance file · Open MSME">
   <meta property="og:description" content="Due-date tracking for every mandated water test, with never-tested and overdue as their own counted categories. No limit value is shipped: you load them from your own copy of the standard.">
@@ -36,7 +36,7 @@
         <p class="lede">Every mandated chemical and microbiological test for a packaged drinking water or mineral water plant, with its due date, its result and the limit it was compared against — and a compliance file that counts what has never been tested instead of calling it clear.</p>
         <div class="who">
           <span class="pill">Packaged water bottlers</span>
-          <span class="pill reg">IS 14543 / IS 14544</span>
+          <span class="pill reg">IS 14543 / IS 13428 · FSSAI testing scheme</span>
           <span class="pill">Stays in this browser</span>
         </div>
       </div>
@@ -46,14 +46,16 @@
       <div id="banner" class="banner" role="status" aria-live="polite"></div>
 
       <div class="note strong">
-        <b>This tool ships no parameter list and no limit value.</b> Which parameters IS 14543 and
-        IS 14544 mandate, what each permissible limit is, which clause it sits in and how often the
+        <b>This tool ships no parameter list and no limit value.</b> Which parameters IS 14543
+        (packaged drinking water) and IS 13428 (packaged natural mineral water) and the FSS standard mandate, what each permissible limit is, which clause it sits in and how often the
         test must be repeated are table values in those standards — and they have been amended. A
         wrong limit printed here would let unsafe water pass as compliant, so there is nothing
         seeded and no example file to copy from. You load the parameter set from
         <b>your own copy of the standard</b>, stamp each row with the standard and edition you read
         it from, and confirm it. Until then nothing is assessed.
       </div>
+
+      <div class="note" id="rules-box"></div>
 
       <!-- ===================== 1. the standard ===================== -->
       <section class="card" id="card-standard">
@@ -63,8 +65,6 @@
             <label for="std-code">Standard</label>
             <select id="std-code">
               <option value="">— choose —</option>
-              <option value="IS 14543">IS 14543 — packaged drinking water</option>
-              <option value="IS 14544">IS 14544 — packaged natural mineral water</option>
               <option value="other">Other / both (type the edition below)</option>
             </select>
           </div>
@@ -80,6 +80,7 @@
         <label class="chk"><input type="checkbox" id="std-confirmed">
           <span>I have checked that this is the edition in force for my licence, and the parameter rows below were read from it.</span></label>
         <p class="hint">Unconfirmed, every verdict below stays a draft. This is a parameter in this tool, not a figure the tool knows.</p>
+        <div id="legacy-std"></div>
       </section>
 
       <!-- ===================== 2. parameters ===================== -->
@@ -151,7 +152,7 @@
         <div class="row3">
           <div class="field">
             <label for="p-std">Standard this row is from</label>
-            <div class="inp"><input type="text" id="p-std" placeholder="IS 14543 / IS 14544"></div>
+            <div class="inp"><input type="text" id="p-std" placeholder="IS 14543 / IS 13428 / FSS 2.10.8"></div>
           </div>
           <div class="field">
             <label for="p-ed">Edition</label>
@@ -254,10 +255,20 @@
 
       <!-- ===================== 5. licence ===================== -->
       <section class="card" id="card-licence">
-        <h2>5 · BIS licence and marking fee</h2>
-        <p class="sub">The licence can expire while every test is current — and the mark dies with the
-          licence. Validity periods and fees are entered by you, from the licence document and the BIS
+        <h2>5 · BIS licence and marking fee — if you print the ISI mark</h2>
+        <p class="sub">Since 17 October 2024 BIS certification is no longer mandatory for packaged drinking
+          water or mineral water; a bottler that prints the ISI mark by choice still needs a valid BIS
+          licence (FSSAI order of 17 December 2025). If you print the mark, the licence can expire while
+          every test is current — and the mark dies with the licence. Validity periods and fees are entered by you, from the licence document and the BIS
           demand itself. <a href="https://sreenivas-sadhu-prabhakara.github.io/bis-isi-qco-licence-marking-compliance/">BIS/QCO licence and marking tracking in general</a> is a separate Open MSME tool; this one tracks only what the water test register needs.</p>
+        <div class="field">
+          <label for="l-isi">Do you print the ISI mark on your bottles?</label>
+          <select id="l-isi">
+            <option value="">— not answered —</option>
+            <option value="yes">Yes — check my BIS licence and marking fee</option>
+            <option value="no">No — I do not use the ISI mark</option>
+          </select>
+        </div>
         <div class="row2">
           <div class="field">
             <label for="l-number">Licence number</label>
@@ -265,7 +276,7 @@
           </div>
           <div class="field">
             <label for="l-std">Licence is against</label>
-            <div class="inp"><input type="text" id="l-std" placeholder="IS 14543 / IS 14544"></div>
+            <div class="inp"><input type="text" id="l-std" placeholder="IS 14543 / IS 13428"></div>
           </div>
         </div>
         <div class="row3">
@@ -391,11 +402,15 @@
         <details class="assumptions">
           <summary>Where every number in this tool comes from</summary>
           <p>Parameters, permissible limits, clause references and test frequencies: <b>yours</b>, loaded
-            from your own copy of IS 14543 or IS 14544, each row stamped with the standard and
+            from your own copy of IS 14543 or IS 13428, the FSS standard and the FSSAI Scheme of Testing, each row stamped with the standard and
             edition you read it from and shown with every verdict it produces.</p>
           <p>Licence validity and marking-fee cover: <b>yours</b>, read off the licence document and the
-            BIS demand or receipt. Both block the compliance file until you tick that you have read
-            them there.</p>
+            BIS demand or receipt. If you print the ISI mark (or for any day before 17 October 2024, when
+            BIS certification was mandatory), both block the compliance file until you tick that you have
+            read them there.</p>
+          <p>The two dated rules — BIS certification voluntary from 17 October 2024, the FSSAI Scheme of
+            Testing from 1 January 2026 — sit in <code>assets/standard.js</code> with their source, the
+            FSSAI order of 17 December 2025.</p>
           <p>Alert lead time and escalation threshold: <b>yours</b>. Nothing here is a BIS escalation rule.</p>
           <p>Results are compared with limits as exact decimal strings, digit by digit, never as
             binary floating-point numbers. The marking fee is held as whole paise.</p>

@@ -171,7 +171,7 @@
     var taken = {}, i;
     for (i = 0; i < (existingIds || []).length; i++) taken[existingIds[i]] = true;
 
-    var header = null, params = [], errors = [], seen = 0;
+    var header = null, params = [], errors = [], notes = [], seen = 0;
     for (i = 0; i < lines.length; i++) {
       var raw = lines[i];
       if (!raw.trim() || raw.trim().charAt(0) === "#") continue;
@@ -226,6 +226,11 @@
       p.absenceBasis = get("absence_basis");
       p.clause = get("clause");
       p.standardCode = get("standard");
+      if (STD.LEGACY_CODES[p.standardCode.trim()]) {
+        notes.push("Line " + (i + 1) + " (" + name + "): standard “" + p.standardCode + "” read as " +
+          STD.LEGACY_CODES[p.standardCode.trim()] + " — packaged natural mineral water is IS 13428, not IS 14544.");
+        p.standardCode = STD.LEGACY_CODES[p.standardCode.trim()];
+      }
       p.edition = get("edition");
       p.freqN = fn;
       p.freqUnit = fn && fu ? fu : (fu && fn ? fu : "");
@@ -238,7 +243,7 @@
 
     if (!header) errors.push("No header row found. Download the blank template and fill it in.");
     else if (!seen) errors.push("The file has a header row but no parameter rows.");
-    return { params: params, errors: errors, header: !!header };
+    return { params: params, errors: errors, notes: notes, header: !!header };
   }
 
   function paramsToCsv(params) {
@@ -372,8 +377,40 @@
 
   /* ============================== licence and marking fee ============================== */
 
+  /* Does a BIS licence have to be valid on this day? Before RULES.bisVoluntary.from: yes, for every
+     bottler. From it: only for a bottler that prints the ISI mark. Unanswered with a licence number
+     entered reads as yes (the file was built that way before the question existed) and says so;
+     unanswered with no licence is a blocker the operator settles with one answer. */
+  function licenceApplies(lic, dayISO) {
+    var R = STD.RULES.bisVoluntary;
+    if (String(dayISO) < R.from) return { applies: true, note: R.before };
+    if (lic.usesIsiMark === true) return { applies: true, note: "You print the ISI mark, so the BIS licence must be valid. " + R.text };
+    if (lic.usesIsiMark === false) return { applies: false, note: R.text };
+    if (String(lic.number || "").trim()) {
+      return { applies: true, assumed: true, note: "You have not said whether you print the ISI mark; because a licence number is entered, " +
+        "this file treats it as yes and checks the licence. " + R.text + " Answer the question to settle it." };
+    }
+    return { applies: null, note: R.text };
+  }
+
   function licenceStatus(lic, todayISO, leadDays) {
+    var ap = licenceApplies(lic, todayISO);
+    if (ap.applies !== true) {
+      var notNeeded = ap.applies === false;
+      return {
+        number: lic.number, standardCode: lic.standardCode, grantedOn: lic.grantedOn, expiresOn: lic.expiresOn,
+        validitySource: lic.validitySource, validityConfirmed: !!lic.validityConfirmed, feeConfirmed: !!lic.feeConfirmed, feeSource: lic.feeSource,
+        applies: ap.applies, applicabilityNote: ap.note,
+        state: notNeeded ? "not_required" : "unanswered",
+        verdict: notNeeded ? "Not required: you do not print the ISI mark. " + ap.note
+          : "Say whether you print the ISI mark. " + ap.note,
+        daysText: "", feeText: notNeeded ? "not required" : "not entered",
+        feeState: notNeeded ? "not_required" : "missing", feeVerdict: "",
+        blockers: notNeeded ? [] : ["Say whether you print the ISI mark: since 17 October 2024 a BIS licence is needed only if you do."]
+      };
+    }
     var out = {
+      applies: true, applicabilityNote: ap.note, assumed: !!ap.assumed,
       number: lic.number, standardCode: lic.standardCode,
       grantedOn: lic.grantedOn, expiresOn: lic.expiresOn,
       validitySource: lic.validitySource, validityConfirmed: !!lic.validityConfirmed,
@@ -471,7 +508,8 @@
         counts: null, licence: null, inspectorReady: false,
         blockers: ["No standard loaded. This tool ships no parameter list and no limit of its own, " +
           "so it has assessed nothing. Load the mandated parameters, their permissible limits and " +
-          "their test frequencies from your own copy of IS 14543 or IS 14544."]
+          "their test frequencies from your own copy of IS 14543 (packaged drinking water) or IS 13428 " +
+          "(packaged natural mineral water), or the FSS standard and the FSSAI Scheme of Testing."]
       };
     }
 
@@ -617,7 +655,7 @@
     blockers = blockers.concat(lic.blockers);
 
     return {
-      loaded: true, rows: rows, counts: counts, licence: lic,
+      loaded: true, rows: rows, counts: counts, licence: lic, rules: STD.rulesOn(todayISO),
       superseded: hist.superseded, blockers: blockers,
       inspectorReady: blockers.length === 0,
       unconfirmedLimits: unconfirmedLimits, unconfirmedFreq: unconfirmedFreq,
@@ -632,7 +670,7 @@
     groupIndian: groupIndian, splitCsvLine: splitCsvLine, csvCell: csvCell, slug: slug,
     parseParamCsv: parseParamCsv, paramsToCsv: paramsToCsv,
     limitText: limitText, resultText: resultText, judge: judge,
-    history: history, licenceStatus: licenceStatus, assess: assess
+    history: history, licenceApplies: licenceApplies, licenceStatus: licenceStatus, assess: assess
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.WaterRegister = api;

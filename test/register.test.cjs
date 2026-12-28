@@ -6,7 +6,7 @@ const S = require("../assets/standard.js");
 
 /* ---------------------------------------------------------------------------------------
    EVERY parameter name, limit, unit and frequency below is INVENTED FOR THE TESTS. None of it
-   is an IS 14543 or IS 14544 value, and the shipped tool carries none (see the guard tests at
+   is an IS 14543 or IS 13428 value, and the shipped tool carries none (see the guard tests at
    the bottom). What is tested here is the arithmetic, the status machine and the refusals —
    which is all this engine is allowed to do.
    --------------------------------------------------------------------------------------- */
@@ -225,7 +225,8 @@ test("licence and marking fee states", () => {
   assert.equal(R.licenceStatus(Object.assign({}, base, { expiresOn: "2026-12-20" }), TODAY, lead).state, "expiring");
   assert.equal(R.licenceStatus(Object.assign({}, base, { expiresOn: "2026-12-15" }), TODAY, lead).daysText, "expires today");
   assert.equal(R.licenceStatus(Object.assign({}, base, { expiresOn: "" }), TODAY, lead).state, "no_expiry");
-  assert.equal(R.licenceStatus(Object.assign({}, base, { number: "" }), TODAY, lead).state, "missing");
+  assert.equal(R.licenceStatus(Object.assign({}, base, { number: "", usesIsiMark: true }), TODAY, lead).state, "missing");
+  assert.equal(R.licenceStatus(Object.assign({}, base, { number: "" }), TODAY, lead).state, "unanswered");
   // an unconfirmed validity blocks even when the dates look fine
   const un = R.licenceStatus(Object.assign({}, base, { validityConfirmed: false }), TODAY, lead);
   assert.equal(un.state, "valid");
@@ -416,10 +417,80 @@ test("rows this tool cannot read are rejected loudly, by line number", () => {
 });
 
 test("imported rows arrive unconfirmed, whatever the file says", () => {
-  const txt = S.blankCsv().trim() + "\nA,chemical,u,max,,1,,c,IS 14544,2013,1,months,src";
+  const txt = S.blankCsv().trim() + "\nA,chemical,u,max,,1,,c,IS 13428,2013,1,months,src";
   const out = R.parseParamCsv(txt, []);
   assert.equal(out.params[0].limitConfirmed, false);
   assert.equal(out.params[0].freqConfirmed, false);
+});
+
+test("a CSV that still says IS 14544 loads as IS 13428 and says so", () => {
+  const txt = S.blankCsv().trim() + "\nA,chemical,u,max,,1,,c,IS 14544,2013,1,months,src";
+  const out = R.parseParamCsv(txt, []);
+  assert.equal(out.errors.length, 0);
+  assert.equal(out.params[0].standardCode, "IS 13428");
+  assert.ok(out.notes.some((n) => /Line 2 \(A\).*IS 14544.*IS 13428/.test(n)));
+});
+
+test("saved data naming IS 14544 is named, then corrected only on request", () => {
+  const d = data({ params: [param({ standardCode: "IS 14544" })] });
+  d.standardRef.code = "IS 14544";
+  const refs = S.legacyStandardRefs(d);
+  assert.deepEqual(refs, ["the standard you are working from", "parameter Test parameter A"]);
+  assert.equal(d.params[0].standardCode, "IS 14544"); // naming changes nothing
+  S.fixLegacyStandard(d);
+  assert.equal(d.standardRef.code, "IS 13428");
+  assert.equal(d.params[0].standardCode, "IS 13428");
+  assert.equal(d.licence.standardCode, "IS 14543");
+  assert.deepEqual(S.legacyStandardRefs(d), []);
+});
+
+/* ======================= BIS licence: mandatory before 17 Oct 2024, by choice from then ======================= */
+
+test("the BIS licence binds every bottler up to 16 Oct 2024 and only ISI-mark users from 17 Oct 2024", () => {
+  const noIsi = Object.assign({}, data().licence, { usesIsiMark: false, number: "" });
+  assert.equal(R.licenceApplies(noIsi, "2024-10-16").applies, true);
+  assert.equal(R.licenceApplies(noIsi, "2024-10-17").applies, false);
+  const last = R.licenceStatus(noIsi, "2024-10-16", 14);
+  assert.ok(last.blockers.some((b) => /No BIS licence number/.test(b)));
+  const first = R.licenceStatus(noIsi, "2024-10-17", 14);
+  assert.equal(first.state, "not_required");
+  assert.deepEqual(first.blockers, []);
+  assert.match(first.verdict, /do not print the ISI mark/);
+});
+
+test("a bottler without the ISI mark can have an inspector-ready file with no licence", () => {
+  const d = data({ params: [param()], tests: [entry({ testedOn: "2026-12-12" })] });
+  d.licence = Object.assign(S.emptyData().licence, { usesIsiMark: false });
+  const a = R.assess(d, TODAY);
+  assert.deepEqual(a.blockers, []);
+  assert.equal(a.inspectorReady, true);
+  assert.match(S.complianceText(S.complianceFile(d, a, TODAY)), /not required: ISI mark not used/);
+});
+
+test("an ISI-mark user still needs a valid licence; an unanswered question with no licence blocks", () => {
+  const yes = Object.assign(S.emptyData().licence, { usesIsiMark: true });
+  assert.ok(R.licenceStatus(yes, TODAY, 14).blockers.some((b) => /No BIS licence number/.test(b)));
+  const unanswered = R.licenceStatus(S.emptyData().licence, TODAY, 14);
+  assert.equal(unanswered.state, "unanswered");
+  assert.ok(unanswered.blockers.some((b) => /Say whether you print the ISI mark/.test(b)));
+  // a saved file from before the question existed, with a licence entered: checked as before, and told
+  const saved = R.licenceStatus(data().licence, TODAY, 14);
+  assert.equal(saved.state, "valid");
+  assert.equal(saved.assumed, true);
+  assert.match(saved.applicabilityNote, /have not said whether you print the ISI mark/);
+});
+
+test("the FSSAI Scheme of Testing is stated from 1 Jan 2026, not before", () => {
+  assert.ok(!S.rulesOn("2025-12-31").some((r) => r.id === "fssaiScheme"));
+  const on = S.rulesOn("2026-01-01");
+  assert.ok(on.some((r) => r.id === "fssaiScheme" && r.checklist.some((c) => /Microbiological tests: once a month/.test(c))));
+  assert.ok(on.every((r) => /fssai\.gov\.in/.test(r.source)));
+  assert.equal(S.rulesOn("2024-10-16")[0].id, "bisMandatory");
+  assert.equal(S.rulesOn("2024-10-17")[0].id, "bisVoluntary");
+  const d = data({ params: [param()], tests: [entry({ testedOn: "2026-12-12" })] });
+  const txt = S.complianceText(S.complianceFile(d, R.assess(d, TODAY), TODAY));
+  assert.match(txt, /RULES APPLIED ON 2026-12-15/);
+  assert.match(txt, /Scheme of Testing/);
 });
 
 test("a file without the expected header is refused, not guessed at", () => {
@@ -498,8 +569,9 @@ test("the shipped data file carries no parameter, no limit and no frequency", ()
   assert.equal(p.freqConfirmed, false);
 });
 
-test("the two standards are named by number only", () => {
-  assert.deepEqual(S.STANDARDS.map((s) => s.code), ["IS 14543", "IS 14544"]);
+test("the standards are named by number only, mineral water as IS 13428", () => {
+  assert.deepEqual(S.STANDARDS.map((s) => s.code), ["IS 14543", "IS 13428", "FSS 2.10.8", "FSS 2.10.7"]);
+  assert.match(S.STANDARDS[1].what, /mineral water/);
   const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "assets", "standard.js"), "utf8");
   // No parameter table can hide in the data file: no row-shaped numbers with units.
   assert.equal(/\d+(\.\d+)?\s*(mg\/l|mg\/L|ug\/l|µg\/l|cfu|CFU|MPN|NTU|ppm)/.test(src), false);
